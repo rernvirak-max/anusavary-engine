@@ -18,7 +18,7 @@ class SettingsController extends Controller
                 'originals_driver' => config('filesystems.disks.'.config('anusavary.originals_disk').'.driver'),
                 'variants_disk' => config('anusavary.variants_disk'),
                 'queue_connection' => config('queue.default'),
-                'viewers_can_download' => (bool) config('anusavary.viewers_can_download'),
+                'viewers_can_download_originals' => (bool) config('anusavary.viewers_can_download_originals'),
             ],
         ]);
     }

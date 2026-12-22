@@ -48,6 +48,8 @@ use Illuminate\Support\Str;
     'import_defaults',
     'processing_error',
     'deleted_by',
+    'hidden_at',
+    'removed_by_admin',
 ])]
 class Photo extends Model
 {
@@ -66,6 +68,8 @@ class Photo extends Model
             'date_source' => DateSource::class,
             'date_approximate' => 'boolean',
             'caption_edited_at' => 'datetime',
+            'hidden_at' => 'datetime',
+            'removed_by_admin' => 'boolean',
             'size_bytes' => 'integer',
             'width' => 'integer',
             'height' => 'integer',
@@ -129,6 +133,8 @@ class Photo extends Model
      */
     public function scopeVisibleTo(Builder $query, User $user): Builder
     {
+        $query->whereNull('hidden_at');
+
         if (Gate::forUser($user)->allows('view-all-content')) {
             return $query;
         }
@@ -143,5 +149,36 @@ class Photo extends Model
                         ->whereHas('sharedWith', fn (Builder $users) => $users->where('users.id', $user->id));
                 });
         });
+    }
+
+    /**
+     * Photos visible inside one album, including private photos that are only
+     * shared through that album.
+     */
+    public function scopeVisibleInAlbum(Builder $query, User $user, Album $album): Builder
+    {
+        $query->whereNull('hidden_at')
+            ->whereHas('albums', fn (Builder $albums) => $albums->where('albums.id', $album->id));
+
+        if (Gate::forUser($user)->allows('view-all-content') || $album->owner_id === $user->id) {
+            return $query;
+        }
+
+        return $query->where(function (Builder $visible) use ($user): void {
+            $visible
+                ->where('owner_id', $user->id)
+                ->orWhere('visibility', Visibility::Family)
+                ->orWhere(function (Builder $shared) use ($user): void {
+                    $shared
+                        ->where('visibility', Visibility::Shared)
+                        ->whereHas('sharedWith', fn (Builder $users) => $users->where('users.id', $user->id));
+                })
+                ->orWhereHas('albums', fn (Builder $albums) => $albums->visibleTo($user));
+        });
+    }
+
+    public function isHidden(): bool
+    {
+        return $this->hidden_at !== null;
     }
 }

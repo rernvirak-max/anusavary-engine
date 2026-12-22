@@ -19,6 +19,10 @@ class PhotoPolicy
             return false;
         }
 
+        if ($photo->isHidden() && ! $user->isAdmin()) {
+            return false;
+        }
+
         if ($user->isAdmin() || $photo->owner_id === $user->id) {
             return true;
         }
@@ -64,7 +68,7 @@ class PhotoPolicy
         }
 
         if ($user->isViewer()) {
-            return (bool) config('anusavary.viewers_can_download');
+            return (bool) config('anusavary.viewers_can_download_originals');
         }
 
         return true;
@@ -72,10 +76,17 @@ class PhotoPolicy
 
     public function restore(User $user, Photo $photo): bool
     {
-        return $this->update($user, $photo);
+        return $user->isActive()
+            && ($user->isAdmin() || $photo->owner_id === $user->id)
+            && ! $user->isViewer();
     }
 
     public function forceDelete(User $user, Photo $photo): bool
+    {
+        return $this->restore($user, $photo);
+    }
+
+    public function hide(User $user, Photo $photo): bool
     {
         return $user->isActive() && $user->isAdmin();
     }

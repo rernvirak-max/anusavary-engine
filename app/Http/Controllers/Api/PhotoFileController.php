@@ -4,8 +4,10 @@ namespace App\Http\Controllers\Api;
 
 use App\Enums\ProcessingStatus;
 use App\Http\Controllers\Controller;
+use App\Models\Album;
 use App\Models\Photo;
 use App\Services\VariantProcessor;
+use App\Support\PhotoVisibility;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Gate;
@@ -67,11 +69,13 @@ class PhotoFileController extends Controller
 
     private function visiblePhoto(Request $request, string $uuid): Photo
     {
-        $record = Photo::query()->where('uuid', $uuid)->first();
+        $album = null;
 
-        abort_if($record === null, 404);
-        abort_unless($request->user()->can('view', $record), 404);
+        if ($request->filled('album_id')) {
+            $album = Album::query()->find($request->integer('album_id'));
+            abort_if($album === null || ! $request->user()->can('view', $album), 404);
+        }
 
-        return $record;
+        return PhotoVisibility::findVisibleOrFail($request->user(), $uuid, $album);
     }
 }

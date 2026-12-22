@@ -49,7 +49,7 @@ class AppServiceProvider extends ServiceProvider
             }
 
             if ($user->isViewer()) {
-                return (bool) config('anusavary.viewers_can_download');
+                return (bool) config('anusavary.viewers_can_download_originals');
             }
 
             return true;

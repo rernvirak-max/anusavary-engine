@@ -59,6 +59,7 @@ class RoleGateTest extends TestCase
 
         $this->actingAs($admin)->getJson('/api/users')->assertOk();
         $this->actingAs($admin)->getJson('/api/invitations')->assertOk();
+        $this->actingAs($admin)->postJson('/api/invitations', ['role' => 'member'])->assertCreated();
         $this->actingAs($admin)->getJson('/api/settings')->assertOk();
     }
 

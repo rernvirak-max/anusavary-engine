@@ -23,6 +23,8 @@ class UserResource extends JsonResource
             'email' => $this->email,
             'role' => $this->role->value,
             'privacy_notice_accepted_at' => $this->privacy_notice_accepted_at,
+            'privacy_accepted_at' => $this->privacy_notice_accepted_at,
+            'privacy_notice_required' => $this->privacy_notice_accepted_at === null,
             'can' => [
                 'upload' => Gate::forUser($this->resource)->allows('upload-photos'),
                 'edit' => Gate::forUser($this->resource)->allows('edit-photos'),

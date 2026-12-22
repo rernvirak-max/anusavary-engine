@@ -1,5 +1,6 @@
 <?php
 
+use App\Services\TrashService;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Schedule;
@@ -20,4 +21,10 @@ Artisan::command('anusavary:heic-support', function () {
     $this->comment('GD cannot read HEIC. Variants need Imagick with libheif, or heif-convert.');
 })->purpose('Report whether this PHP build can decode HEIC');
 
+Artisan::command('anusavary:purge-trash', function () {
+    $count = app(TrashService::class)->purgeExpired();
+    $this->info("Purged {$count} expired trash photos.");
+})->purpose('Permanently delete photos trashed more than 30 days ago');
+
 Schedule::command('queue:prune-failed --hours=168')->daily();
+Schedule::command('anusavary:purge-trash')->daily();

@@ -73,4 +73,9 @@ class User extends Authenticatable
     {
         return ! $this->isRemoved();
     }
+
+    public function hasAcceptedPrivacyNotice(): bool
+    {
+        return $this->privacy_notice_accepted_at !== null;
+    }
 }
