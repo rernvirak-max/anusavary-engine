@@ -15,6 +15,11 @@ class StorageDiskTest extends TestCase
         $this->assertSame('originals', config('anusavary.originals_disk'));
         $this->assertFalse((bool) config('filesystems.disks.originals.serve'));
         $this->assertSame('private', config('filesystems.disks.originals.visibility'));
+        $this->assertNotSame('', config('filesystems.disks.originals.root'));
+        $this->assertSame(storage_path('app/private/originals'), config('filesystems.disks.originals.root'));
+        $this->assertSame(storage_path('app/private/variants'), config('filesystems.disks.variants.root'));
+        $this->assertSame(0644, config('filesystems.disks.variants.permissions.file.private'));
+        $this->assertSame(0755, config('filesystems.disks.variants.permissions.dir.private'));
 
         Storage::fake('originals');
         Storage::disk('originals')->put('originals/aa/example.jpg', 'untouched-bytes');

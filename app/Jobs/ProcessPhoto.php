@@ -10,6 +10,8 @@ use App\Services\VariantProcessor;
 use App\Support\PhotoDate;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
+use Illuminate\Support\Facades\Storage;
+use RuntimeException;
 use Throwable;
 
 class ProcessPhoto implements ShouldQueue
@@ -37,6 +39,11 @@ class ProcessPhoto implements ShouldQueue
 
         try {
             $result = $processor->process($photo);
+            $variants = Storage::disk((string) config('anusavary.variants_disk'));
+
+            if (! $variants->exists($result['thumb_path']) || ! $variants->exists($result['web_path'])) {
+                throw new RuntimeException('Derivative files were not written.');
+            }
 
             $photo->forceFill([
                 'thumb_path' => $result['thumb_path'],

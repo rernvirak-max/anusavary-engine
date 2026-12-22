@@ -81,8 +81,11 @@ class VariantProcessor
         }
 
         $bytes = $image->toWebp()->quality(82)->toBytes();
+        $disk = Storage::disk((string) config('anusavary.variants_disk'));
 
-        Storage::disk((string) config('anusavary.variants_disk'))->put($destination, $bytes);
+        if (! $disk->put($destination, $bytes) || ! $disk->exists($destination)) {
+            throw new RuntimeException('The '.$destination.' variant could not be stored.');
+        }
     }
 
     private function read(string $path): \Illuminate\Image\Image
