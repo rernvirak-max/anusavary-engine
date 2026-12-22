@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\ProcessingStatus;
 use App\Enums\Visibility;
 use Database\Factories\PhotoFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -18,6 +19,7 @@ use Illuminate\Support\Str;
     'uuid',
     'owner_id',
     'uploaded_by',
+    'upload_batch_id',
     'visibility',
     'original_name',
     'disk',
@@ -38,6 +40,8 @@ use Illuminate\Support\Str;
     'thumb_path',
     'web_path',
     'processing_status',
+    'import_defaults',
+    'processing_error',
     'deleted_by',
 ])]
 class Photo extends Model
@@ -52,11 +56,11 @@ class Photo extends Model
     {
         return [
             'visibility' => Visibility::class,
-            'taken_start' => 'date',
-            'taken_end' => 'date',
+            'processing_status' => ProcessingStatus::class,
             'size_bytes' => 'integer',
             'width' => 'integer',
             'height' => 'integer',
+            'import_defaults' => 'array',
         ];
     }
 
@@ -89,6 +93,11 @@ class Photo extends Model
         return $this->belongsToMany(User::class, 'photo_user')
             ->withPivot('shared_by')
             ->withCasts(['created_at' => 'datetime']);
+    }
+
+    public function batch(): BelongsTo
+    {
+        return $this->belongsTo(UploadBatch::class, 'upload_batch_id');
     }
 
     public function albums(): BelongsToMany

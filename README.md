@@ -2,7 +2,7 @@
 
 Laravel API for Anusavary, a private self-hosted family photo archive. The Quasar front end lives in [rernvirak-max/anusavary](https://github.com/rernvirak-max/anusavary).
 
-This repository is the S1 Foundation back end: Sanctum SPA sessions, Admin / Member / Viewer roles, Gates and base Policies, visibility-scope foundations, private storage disks, and a queue worker.
+This repository is the Laravel API for Anusavary. S1 added Sanctum sessions, roles, Gates, Policies, and private disks. S2 adds upload, untouched originals, variants, and per-owner duplicate detection.
 
 ## Why MySQL
 
@@ -95,7 +95,7 @@ ORIGINALS_ACCESS_KEY_ID=...
 ORIGINALS_SECRET_ACCESS_KEY=...
 ```
 
-Layout reserved for later slices:
+Layout:
 
 ```
 originals/{sha256[0..1]}/{sha256}.{ext}
@@ -123,7 +123,7 @@ Set the same environment variables on all three. Point `storage/app/private` at 
 
 ## Coolify
 
-Build with the included `Dockerfile` (Apache + PHP 8.3 + Imagick + libheif) or Nixpacks. Nixpacks is enough for S1; the Dockerfile is the better choice once HEIC variants land in S2.
+Build with the included `Dockerfile` (Apache + PHP 8.3 + Imagick + libheif) or Nixpacks. Prefer the Dockerfile so HEIC variants can be created.
 
 Suggested Coolify settings:
 
@@ -168,7 +168,49 @@ php artisan anusavary:heic-support
 php artisan test
 ```
 
-Feature tests cover login, logout, me, disabled registration, and role gates.
+Feature tests cover login, logout, me, disabled registration, role gates, upload, originals, variants, and duplicates.
+
+## Upload and photos
+
+`POST /api/uploads` accepts `file` or `files[]`. Optional `batch_id` applies defaults from `POST /api/upload-batches`. Each file returns:
+
+```json
+{
+  "results": [
+    {
+      "status": "created",
+      "photo_id": "uuid",
+      "message": "Photo stored.",
+      "processing_status": "ready",
+      "original_name": "scan.jpg",
+      "trashed": false,
+      "restore": false
+    }
+  ],
+  "batch_id": null
+}
+```
+
+`status` is `created`, `duplicate`, or `rejected`. A duplicate includes the existing `photo_id`. If that photo is in trash, `trashed` and `restore` are true.
+
+Allowed types are JPEG, PNG, HEIC, TIFF, and WebP, up to 50 MB (`UPLOAD_MAX_KILOBYTES`). The real file content is checked, not the extension. `GET /api/uploads/limits` returns the same limits for the front end.
+
+Uploads are Private and owned by the signed-in Admin or Member. A Viewer gets 403.
+
+Originals are stored at `originals/{sha256[0..1]}/{sha256}.{ext}` on the private originals disk. The stored SHA-256 must match the upload. The same bytes are stored once on disk and reused by later records.
+
+`ProcessPhoto` writes `variants/{uuid}/thumb.webp` (~400 px) and `variants/{uuid}/web.webp` (~2048 px), corrects orientation, strips metadata by encoding WebP, and never upscales. HEIC originals stay HEIC; variants are converted with Imagick or `heif-convert`. If conversion fails, the original stays, `processing_status` is `failed`, and thumb/web return a placeholder. The owner or Admin can `POST /api/photos/{uuid}/processing/retry`.
+
+| Method | Path | Purpose |
+| --- | --- | --- |
+| GET | `/api/photos?scope=mine\|shared\|all&page=&per_page=` | Visible photos, newest taken date first, undated last |
+| GET | `/api/photos/{uuid}` | Detail, including `processing_status` |
+| PATCH | `/api/photos/{uuid}` | Caption, story, and date fields only; the original file is never rewritten |
+| GET | `/api/photos/{uuid}/thumb` | Authenticated thumbnail |
+| GET | `/api/photos/{uuid}/web` | Authenticated web variant |
+| GET | `/api/photos/{uuid}/original` | Authenticated original download |
+
+Signed-out file requests return 401. A photo the user cannot see returns 404.
 
 ## Environment variables
 

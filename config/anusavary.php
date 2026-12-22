@@ -31,13 +31,19 @@ return [
 
     'upload_max_kilobytes' => (int) env('UPLOAD_MAX_KILOBYTES', 51200),
 
+    'thumb_max_edge' => (int) env('THUMB_MAX_EDGE', 400),
+
+    'web_max_edge' => (int) env('WEB_MAX_EDGE', 2048),
+
     'allowed_mime_types' => [
         'image/jpeg',
         'image/png',
         'image/webp',
         'image/tiff',
+        'image/tif',
         'image/heic',
         'image/heif',
+        'image/x-heic',
     ],
 
 ];
