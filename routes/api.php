@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Api\AlbumController;
 use App\Http\Controllers\Api\AuthController;
+use App\Http\Controllers\Api\DownloadController;
 use App\Http\Controllers\Api\FamilyController;
 use App\Http\Controllers\Api\InvitationController;
 use App\Http\Controllers\Api\ModerationController;
@@ -25,6 +26,12 @@ Route::middleware(['auth:sanctum', 'account.active'])->group(function (): void {
 
     Route::middleware('privacy.accepted')->group(function (): void {
         Route::get('/photos', [PhotoController::class, 'index']);
+        Route::get('/timeline/summary', [PhotoController::class, 'timelineSummary']);
+        Route::post('/downloads', [DownloadController::class, 'store']);
+        Route::get('/downloads/{download}', [DownloadController::class, 'show']);
+        Route::get('/downloads/{download}/file', [DownloadController::class, 'file'])
+            ->middleware('signed')
+            ->name('downloads.file');
         Route::post('/photos/bulk', [PhotoController::class, 'bulk']);
         Route::get('/photos/{photo}', [PhotoController::class, 'show']);
         Route::patch('/photos/{photo}', [PhotoController::class, 'update']);

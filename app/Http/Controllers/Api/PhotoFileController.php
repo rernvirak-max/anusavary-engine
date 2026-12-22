@@ -36,7 +36,9 @@ class PhotoFileController extends Controller
 
         abort_unless($disk->exists($record->original_path), 404);
 
-        return $disk->download($record->original_path, $record->original_name);
+        return $disk->download($record->original_path, $record->original_name, [
+            'Content-Disposition' => 'attachment; filename="'.$record->original_name.'"',
+        ]);
     }
 
     private function serveVariant(Request $request, string $photo, string $pathAttribute, VariantProcessor $processor): StreamedResponse|Response

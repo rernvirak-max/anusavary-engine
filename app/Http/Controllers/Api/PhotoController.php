@@ -9,6 +9,7 @@ use App\Jobs\ProcessPhoto;
 use App\Models\Photo;
 use App\Services\PhotoMetadataUpdater;
 use App\Services\TrashService;
+use App\Support\PhotoQuery;
 use App\Support\PhotoVisibility;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -22,45 +23,32 @@ class PhotoController extends Controller
     {
         Gate::authorize('viewAny', Photo::class);
 
-        $validated = $request->validate([
-            'scope' => ['sometimes', Rule::in(['mine', 'shared', 'all'])],
-            'per_page' => ['sometimes', 'integer', 'min:1', 'max:100'],
-            'page' => ['sometimes', 'integer', 'min:1'],
-            'year' => ['sometimes', 'integer', 'min:1850', 'max:2100'],
-            'decade' => ['sometimes', 'integer', 'min:1850', 'max:2100'],
-        ]);
-
-        $scope = $validated['scope'] ?? 'all';
-        $query = PhotoVisibility::queryFor($request->user());
-
-        if ($scope === 'mine') {
-            $query->where('owner_id', $request->user()->id);
-        } elseif ($scope === 'shared') {
-            $query->where('owner_id', '!=', $request->user()->id);
-        }
-
-        if (isset($validated['year'])) {
-            $year = (int) $validated['year'];
-            $query->whereNotNull('taken_start')
-                ->whereDate('taken_start', '<=', sprintf('%04d-12-31', $year))
-                ->whereDate('taken_end', '>=', sprintf('%04d-01-01', $year));
-        }
-
-        if (isset($validated['decade'])) {
-            $decade = intdiv((int) $validated['decade'], 10) * 10;
-            $query->whereNotNull('taken_start')
-                ->whereDate('taken_start', '<=', sprintf('%04d-12-31', $decade + 9))
-                ->whereDate('taken_end', '>=', sprintf('%04d-01-01', $decade));
-        }
-
-        $photos = $query
-            ->orderByRaw('taken_start is null')
-            ->orderByDesc('taken_start')
-            ->orderByDesc('created_at')
-            ->orderByDesc('id')
+        $validated = PhotoQuery::validate($request);
+        $photos = PhotoQuery::timelineSort(PhotoQuery::forUser($request->user(), $validated))
             ->paginate((int) ($validated['per_page'] ?? 50));
 
         return PhotoResource::collection($photos);
+    }
+
+    public function timelineSummary(Request $request): JsonResponse
+    {
+        Gate::authorize('viewAny', Photo::class);
+
+        $validated = PhotoQuery::validate($request);
+        $query = PhotoQuery::forUser($request->user(), $validated);
+
+        $years = (clone $query)
+            ->whereNotNull('taken_start')
+            ->get(['taken_start'])
+            ->groupBy(fn (Photo $photo) => (int) substr((string) $photo->taken_start, 0, 4))
+            ->map(fn ($photos, $year) => ['year' => (int) $year, 'count' => $photos->count()])
+            ->sortByDesc('year')
+            ->values();
+
+        return response()->json([
+            'years' => $years,
+            'undated' => (clone $query)->whereNull('taken_start')->count(),
+        ]);
     }
 
     public function show(Request $request, string $photo): PhotoResource

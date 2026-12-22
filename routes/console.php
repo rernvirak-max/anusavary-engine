@@ -1,9 +1,11 @@
 <?php
 
+use App\Models\DownloadExport;
 use App\Services\TrashService;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Schedule;
+use Illuminate\Support\Facades\Storage;
 
 Artisan::command('inspire', function () {
     $this->comment(Inspiring::quote());
@@ -28,3 +30,25 @@ Artisan::command('anusavary:purge-trash', function () {
 
 Schedule::command('queue:prune-failed --hours=168')->daily();
 Schedule::command('anusavary:purge-trash')->daily();
+
+Artisan::command('anusavary:purge-exports', function () {
+    $disk = Storage::disk((string) config('anusavary.exports_disk'));
+    $count = 0;
+
+    DownloadExport::query()
+        ->where(function ($query): void {
+            $query->where('expires_at', '<=', now())
+                ->orWhere('created_at', '<=', now()->subDay());
+        })
+        ->each(function ($export) use ($disk, &$count): void {
+            if (filled($export->path)) {
+                $disk->delete($export->path);
+            }
+            $export->delete();
+            $count++;
+        });
+
+    $this->info("Deleted {$count} expired ZIP exports.");
+})->purpose('Delete ZIP exports older than 24 hours');
+
+Schedule::command('anusavary:purge-exports')->hourly();
