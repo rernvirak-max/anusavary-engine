@@ -2,7 +2,7 @@
 
 Laravel API for Anusavary, a private self-hosted family photo archive. The Quasar front end lives in [rernvirak-max/anusavary](https://github.com/rernvirak-max/anusavary).
 
-This repository is the Laravel API for Anusavary. S1 added Sanctum sessions, roles, Gates, Policies, and private disks. S2 adds upload, untouched originals, variants, and per-owner duplicate detection. S3 adds EXIF dates, approximate dates, captions, and stories. S6 adds visibility, sharing, shared albums, invites, trash, and moderation.
+This repository is the Laravel API for Anusavary. S1 added Sanctum sessions, roles, Gates, Policies, and private disks. S2 adds upload, untouched originals, variants, and per-owner duplicate detection. S3 adds EXIF dates, approximate dates, captions, and stories. S6 adds visibility, sharing, shared albums, invites, trash, and moderation. S5 adds timeline search, filters, and original downloads.
 
 ## Why MySQL
 
@@ -203,7 +203,10 @@ Originals are stored at `originals/{sha256[0..1]}/{sha256}.{ext}` on the private
 
 | Method | Path | Purpose |
 | --- | --- | --- |
-| GET | `/api/photos?scope=mine\|shared\|all&page=&per_page=&year=&decade=` | Visible photos, newest taken date first, undated last |
+| GET | `/api/photos?scope=&q=&from_year=&to_year=&album=&undated=&page=` | Visible photos, search and filters, timeline sort |
+| GET | `/api/timeline/summary?scope=` | Year counts and undated count |
+| POST | `/api/downloads` | Queue a ZIP of visible originals |
+| GET | `/api/downloads/{id}` | ZIP status and signed download URL |
 | GET | `/api/photos/{uuid}` | Detail, including date fields, caption, story, and `processing_status` |
 | PATCH | `/api/photos/{uuid}` | Caption, story, and date; the original file is never rewritten |
 | POST | `/api/photos/bulk` | Apply one date and optional caption to many photo ids |
