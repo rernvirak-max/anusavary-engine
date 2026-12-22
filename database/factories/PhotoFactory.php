@@ -30,7 +30,9 @@ class PhotoFactory extends Factory
             'size_bytes' => 1024,
             'sha256' => hash('sha256', Str::random(32)),
             'date_precision' => 'unknown',
+            'date_approximate' => false,
             'date_source' => 'none',
+            'date_label' => 'Unknown date',
             'processing_status' => 'pending',
         ];
     }

@@ -2,9 +2,12 @@
 
 namespace App\Jobs;
 
+use App\Enums\DateSource;
 use App\Enums\ProcessingStatus;
 use App\Models\Photo;
+use App\Services\ExifDateReader;
 use App\Services\VariantProcessor;
+use App\Support\PhotoDate;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 use Throwable;
@@ -17,7 +20,7 @@ class ProcessPhoto implements ShouldQueue
 
     public function __construct(public int $photoId) {}
 
-    public function handle(VariantProcessor $processor): void
+    public function handle(VariantProcessor $processor, ExifDateReader $exifDates): void
     {
         $photo = Photo::query()->find($this->photoId);
 
@@ -29,6 +32,8 @@ class ProcessPhoto implements ShouldQueue
             'processing_status' => ProcessingStatus::Processing,
             'processing_error' => null,
         ])->save();
+
+        $this->applyExifDate($photo, $exifDates);
 
         try {
             $result = $processor->process($photo);
@@ -47,5 +52,22 @@ class ProcessPhoto implements ShouldQueue
                 'processing_error' => $exception->getMessage(),
             ])->save();
         }
+    }
+
+    private function applyExifDate(Photo $photo, ExifDateReader $exifDates): void
+    {
+        if ($photo->date_source === DateSource::Manual) {
+            return;
+        }
+
+        $date = $exifDates->read($photo);
+
+        if ($date === null) {
+            $photo->forceFill(PhotoDate::unknown())->save();
+
+            return;
+        }
+
+        $photo->forceFill(PhotoDate::fromExifDay($date))->save();
     }
 }

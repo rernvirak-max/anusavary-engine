@@ -2,7 +2,7 @@
 
 Laravel API for Anusavary, a private self-hosted family photo archive. The Quasar front end lives in [rernvirak-max/anusavary](https://github.com/rernvirak-max/anusavary).
 
-This repository is the Laravel API for Anusavary. S1 added Sanctum sessions, roles, Gates, Policies, and private disks. S2 adds upload, untouched originals, variants, and per-owner duplicate detection.
+This repository is the Laravel API for Anusavary. S1 added Sanctum sessions, roles, Gates, Policies, and private disks. S2 adds upload, untouched originals, variants, and per-owner duplicate detection. S3 adds EXIF dates, approximate dates, captions, and stories.
 
 ## Why MySQL
 
@@ -168,7 +168,7 @@ php artisan anusavary:heic-support
 php artisan test
 ```
 
-Feature tests cover login, logout, me, disabled registration, role gates, upload, originals, variants, and duplicates.
+Feature tests cover login, logout, me, disabled registration, role gates, upload, originals, variants, duplicates, dates, and captions.
 
 ## Upload and photos
 
@@ -203,14 +203,25 @@ Originals are stored at `originals/{sha256[0..1]}/{sha256}.{ext}` on the private
 
 | Method | Path | Purpose |
 | --- | --- | --- |
-| GET | `/api/photos?scope=mine\|shared\|all&page=&per_page=` | Visible photos, newest taken date first, undated last |
-| GET | `/api/photos/{uuid}` | Detail, including `processing_status` |
-| PATCH | `/api/photos/{uuid}` | Caption, story, and date fields only; the original file is never rewritten |
+| GET | `/api/photos?scope=mine\|shared\|all&page=&per_page=&year=&decade=` | Visible photos, newest taken date first, undated last |
+| GET | `/api/photos/{uuid}` | Detail, including date fields, caption, story, and `processing_status` |
+| PATCH | `/api/photos/{uuid}` | Caption, story, and date; the original file is never rewritten |
+| POST | `/api/photos/bulk` | Apply one date and optional caption to many photo ids |
 | GET | `/api/photos/{uuid}/thumb` | Authenticated thumbnail |
 | GET | `/api/photos/{uuid}/web` | Authenticated web variant |
 | GET | `/api/photos/{uuid}/original` | Authenticated original download |
 
 Signed-out file requests return 401. A photo the user cannot see returns 404.
+
+## Dates and captions
+
+During `ProcessPhoto`, EXIF `DateTimeOriginal` sets a Day date with source `exif`. Missing or invalid EXIF (future, or before 1850) leaves the date Unknown. File modification time is never used.
+
+Manual dates accept `date_precision` of `day`, `month`, `year`, `decade`, `circa`, or `unknown`. Year plus `date_approximate: true` stores `around 1998` as 1997–1999. A decade stores `1990s` as 1990–1999. A manual edit always sets source `manual`.
+
+Photo payloads include `date_label` plus `taken_start`, `taken_end`, `date_precision`, `date_approximate`, and `date_source`. Captions and stories are stored as UTF-8, including Khmer.
+
+`POST /api/photos/bulk` takes `photo_ids` and the same date/caption fields. Each id returns `updated`, `forbidden`, or `not_found`. A Member can edit only their own photos. The Admin can edit any photo.
 
 ## Environment variables
 

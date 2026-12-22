@@ -86,7 +86,7 @@ class UploadTest extends TestCase
         $this->assertCount(2, $photos);
 
         foreach ($photos as $photo) {
-            $this->assertSame('year', $photo->date_precision);
+            $this->assertSame('year', $photo->date_precision->value);
             $this->assertSame('1998', $photo->date_label);
             $this->assertSame(['Dara', 'Srey'], $photo->import_defaults['people']);
             $this->assertSame('Phnom Penh', $photo->import_defaults['place']);

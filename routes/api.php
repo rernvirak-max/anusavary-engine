@@ -17,6 +17,7 @@ Route::middleware(['auth:sanctum', 'account.active'])->group(function (): void {
     Route::get('/me', [AuthController::class, 'me']);
 
     Route::get('/photos', [PhotoController::class, 'index']);
+    Route::post('/photos/bulk', [PhotoController::class, 'bulk']);
     Route::get('/photos/{photo}', [PhotoController::class, 'show']);
     Route::patch('/photos/{photo}', [PhotoController::class, 'update']);
     Route::delete('/photos/{photo}', [PhotoController::class, 'destroy']);

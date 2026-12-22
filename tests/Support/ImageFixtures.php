@@ -14,6 +14,16 @@ class ImageFixtures
         return new UploadedFile($path, $name, 'image/jpeg', null, true);
     }
 
+    public static function jpegWithExifDate(string $dateTimeOriginal, string $name = 'dated.jpg', int $seed = 80): UploadedFile
+    {
+        $path = self::tempPath('jpg');
+        self::writeJpeg($path, 48, 32, $seed);
+        $jpeg = (string) file_get_contents($path);
+        file_put_contents($path, ExifJpeg::injectDateTimeOriginal($jpeg, $dateTimeOriginal));
+
+        return new UploadedFile($path, $name, 'image/jpeg', null, true);
+    }
+
     public static function jpegWithOrientation(string $name = 'oriented.jpg'): UploadedFile
     {
         $path = self::tempPath('jpg');

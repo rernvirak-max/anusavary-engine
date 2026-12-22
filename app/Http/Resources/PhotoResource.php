@@ -2,8 +2,11 @@
 
 namespace App\Http\Resources;
 
+use App\Enums\DatePrecision;
+use App\Enums\DateSource;
 use App\Enums\ProcessingStatus;
 use App\Models\Photo;
+use App\Support\PhotoDate;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -20,6 +23,14 @@ class PhotoResource extends JsonResource
         $status = $this->processing_status instanceof ProcessingStatus
             ? $this->processing_status->value
             : $this->processing_status;
+        $precision = $this->date_precision instanceof DatePrecision
+            ? $this->date_precision->value
+            : $this->date_precision;
+        $source = $this->date_source instanceof DateSource
+            ? $this->date_source->value
+            : $this->date_source;
+        $takenStart = $this->taken_start ? substr((string) $this->taken_start, 0, 10) : null;
+        $takenEnd = $this->taken_end ? substr((string) $this->taken_end, 0, 10) : null;
 
         return [
             'id' => $this->uuid,
@@ -33,11 +44,14 @@ class PhotoResource extends JsonResource
             'sha256' => $this->sha256,
             'caption' => $this->caption,
             'story' => $this->story,
-            'taken_start' => $this->taken_start ? substr((string) $this->taken_start, 0, 10) : null,
-            'taken_end' => $this->taken_end ? substr((string) $this->taken_end, 0, 10) : null,
-            'date_precision' => $this->date_precision,
-            'date_label' => $this->date_label,
-            'date_source' => $this->date_source,
+            'caption_edited_by' => $this->caption_edited_by,
+            'caption_edited_at' => $this->caption_edited_at,
+            'taken_start' => $takenStart,
+            'taken_end' => $takenEnd,
+            'date_precision' => $precision,
+            'date_approximate' => (bool) $this->date_approximate,
+            'date_label' => PhotoDate::labelFor($precision, (bool) $this->date_approximate, $takenStart, $this->date_label),
+            'date_source' => $source,
             'processing_status' => $status,
             'placeholder' => $status === ProcessingStatus::Failed->value,
             'import_defaults' => $this->import_defaults,

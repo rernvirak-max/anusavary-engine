@@ -2,9 +2,11 @@
 
 namespace App\Services;
 
+use App\Enums\DateSource;
 use App\Models\Album;
 use App\Models\Photo;
 use App\Models\User;
+use App\Support\PhotoDate;
 use Illuminate\Validation\ValidationException;
 
 class BatchDefaultsApplicator
@@ -34,7 +36,13 @@ class BatchDefaultsApplicator
             ))),
             'place' => isset($defaults['place']) && is_string($defaults['place']) ? trim($defaults['place']) : null,
             'date_precision' => $defaults['date_precision'] ?? null,
+            'date_approximate' => (bool) ($defaults['date_approximate'] ?? false),
             'date_label' => $defaults['date_label'] ?? null,
+            'year' => $defaults['year'] ?? null,
+            'month' => $defaults['month'] ?? null,
+            'day' => $defaults['day'] ?? null,
+            'date' => $defaults['date'] ?? null,
+            'decade' => $defaults['decade'] ?? null,
             'taken_start' => $defaults['taken_start'] ?? null,
             'taken_end' => $defaults['taken_end'] ?? null,
         ];
@@ -53,11 +61,7 @@ class BatchDefaultsApplicator
         ];
 
         if (! empty($defaults['date_precision'])) {
-            $updates['date_precision'] = $defaults['date_precision'];
-            $updates['date_label'] = $defaults['date_label'] ?? null;
-            $updates['taken_start'] = $defaults['taken_start'] ?? null;
-            $updates['taken_end'] = $defaults['taken_end'] ?? null;
-            $updates['date_source'] = 'manual';
+            $updates = array_merge($updates, PhotoDate::fromInput($defaults, DateSource::Manual));
         }
 
         $photo->forceFill($updates)->save();
