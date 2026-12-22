@@ -14,7 +14,6 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
         libxml2-dev \
         libmagickwand-dev \
         libheif1 \
-        libheif-plugin-libde265 \
         libde265-0 \
         imagemagick \
     && docker-php-ext-configure gd --with-jpeg --with-webp \
