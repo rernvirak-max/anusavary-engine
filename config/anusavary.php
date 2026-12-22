@@ -1,0 +1,43 @@
+<?php
+
+return [
+
+    /*
+    |--------------------------------------------------------------------------
+    | Archive disks
+    |--------------------------------------------------------------------------
+    |
+    | Originals stay on a private disk. Switch ORIGINALS_DRIVER to s3 to use
+    | MinIO or another S3-compatible store. Variants and exports stay private.
+    |
+    */
+
+    'originals_disk' => env('ORIGINALS_DISK', 'originals'),
+    'variants_disk' => env('VARIANTS_DISK', 'variants'),
+    'exports_disk' => env('EXPORTS_DISK', 'exports'),
+    'backup_disk' => env('BACKUP_DISK', 'backup'),
+
+    /*
+    |--------------------------------------------------------------------------
+    | Access
+    |--------------------------------------------------------------------------
+    |
+    | Spec assumes Viewers may download originals. Set VIEWERS_CAN_DOWNLOAD=false
+    | to refuse Viewer downloads with 403.
+    |
+    */
+
+    'viewers_can_download' => env('VIEWERS_CAN_DOWNLOAD', true),
+
+    'upload_max_kilobytes' => (int) env('UPLOAD_MAX_KILOBYTES', 51200),
+
+    'allowed_mime_types' => [
+        'image/jpeg',
+        'image/png',
+        'image/webp',
+        'image/tiff',
+        'image/heic',
+        'image/heif',
+    ],
+
+];

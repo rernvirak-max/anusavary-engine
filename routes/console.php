@@ -1,0 +1,23 @@
+<?php
+
+use Illuminate\Foundation\Inspiring;
+use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Schedule;
+
+Artisan::command('inspire', function () {
+    $this->comment(Inspiring::quote());
+})->purpose('Display an inspiring quote');
+
+Artisan::command('anusavary:heic-support', function () {
+    $imagick = extension_loaded('imagick');
+    $formats = $imagick && class_exists(Imagick::class)
+        ? Imagick::queryFormats('HEI*')
+        : [];
+
+    $this->line('imagick loaded: '.($imagick ? 'yes' : 'no'));
+    $this->line('imagick HEIC formats: '.($formats === [] ? '(none)' : implode(', ', $formats)));
+    $this->line('gd loaded: '.(extension_loaded('gd') ? 'yes' : 'no'));
+    $this->comment('GD cannot read HEIC. Variants need Imagick with libheif, or heif-convert.');
+})->purpose('Report whether this PHP build can decode HEIC');
+
+Schedule::command('queue:prune-failed --hours=168')->daily();
