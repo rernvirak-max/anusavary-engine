@@ -20,10 +20,13 @@ Route::middleware(['auth:sanctum', 'account.active'])->group(function (): void {
     Route::get('/photos/{photo}', [PhotoController::class, 'show']);
     Route::patch('/photos/{photo}', [PhotoController::class, 'update']);
     Route::delete('/photos/{photo}', [PhotoController::class, 'destroy']);
+    Route::post('/photos/{photo}/processing/retry', [PhotoController::class, 'retry']);
     Route::get('/photos/{photo}/thumb', [PhotoFileController::class, 'thumb']);
     Route::get('/photos/{photo}/web', [PhotoFileController::class, 'web']);
     Route::get('/photos/{photo}/original', [PhotoFileController::class, 'original']);
 
+    Route::get('/uploads/limits', [UploadController::class, 'limits']);
+    Route::post('/upload-batches', [UploadController::class, 'storeBatch']);
     Route::post('/uploads', [UploadController::class, 'store']);
 
     Route::get('/albums', [AlbumController::class, 'index']);

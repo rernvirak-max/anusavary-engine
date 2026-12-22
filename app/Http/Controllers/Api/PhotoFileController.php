@@ -2,23 +2,26 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Enums\ProcessingStatus;
 use App\Http\Controllers\Controller;
 use App\Models\Photo;
+use App\Services\VariantProcessor;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Storage;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class PhotoFileController extends Controller
 {
-    public function thumb(Request $request, string $photo): StreamedResponse
+    public function thumb(Request $request, string $photo, VariantProcessor $processor): StreamedResponse|Response
     {
-        return $this->serve($request, $photo, 'thumb_path', 'variants');
+        return $this->serveVariant($request, $photo, 'thumb_path', $processor);
     }
 
-    public function web(Request $request, string $photo): StreamedResponse
+    public function web(Request $request, string $photo, VariantProcessor $processor): StreamedResponse|Response
     {
-        return $this->serve($request, $photo, 'web_path', 'variants');
+        return $this->serveVariant($request, $photo, 'web_path', $processor);
     }
 
     public function original(Request $request, string $photo): StreamedResponse
@@ -34,21 +37,32 @@ class PhotoFileController extends Controller
         return $disk->download($record->original_path, $record->original_name);
     }
 
-    private function serve(Request $request, string $photo, string $pathAttribute, string $diskName): StreamedResponse
+    private function serveVariant(Request $request, string $photo, string $pathAttribute, VariantProcessor $processor): StreamedResponse|Response
     {
         $record = $this->visiblePhoto($request, $photo);
 
         Gate::authorize('view', $record);
 
         $path = $record->{$pathAttribute};
+        $disk = Storage::disk((string) config('anusavary.variants_disk'));
 
-        abort_if(blank($path), 404);
+        if (filled($path) && $disk->exists($path)) {
+            return $disk->response($path, headers: [
+                'Content-Type' => 'image/webp',
+                'Cache-Control' => 'private, max-age=3600',
+            ]);
+        }
 
-        $disk = Storage::disk(config('anusavary.'.$diskName.'_disk', $diskName));
+        if ($record->processing_status === ProcessingStatus::Failed
+            || $record->processing_status === ProcessingStatus::Pending
+            || $record->processing_status === ProcessingStatus::Processing) {
+            return response($processor->placeholder(), 200, [
+                'Content-Type' => 'image/webp',
+                'Cache-Control' => 'private, no-store',
+            ]);
+        }
 
-        abort_unless($disk->exists($path), 404);
-
-        return $disk->response($path);
+        abort(404);
     }
 
     private function visiblePhoto(Request $request, string $uuid): Photo
