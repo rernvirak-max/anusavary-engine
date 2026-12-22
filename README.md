@@ -135,9 +135,15 @@ Suggested Coolify settings:
 - Health check: `/up`
 - Release command: `php artisan migrate --force`
 
+After the first deploy of this fix, rebuild missing derivatives:
+
+```bash
+php artisan photos:regenerate-derivatives
+```
+
 If the GHCR package is private, add a Coolify registry credential for `ghcr.io`.
 
-Required environment variables include `APP_KEY`, `APP_URL`, `DB_*`, `FRONTEND_URLS`, `SANCTUM_STATEFUL_DOMAINS`, `SESSION_DOMAIN`, `OWNER_*` for the first seed, and the storage driver settings.
+Required environment variables include `APP_KEY`, `APP_URL` (https in production), `DB_*`, `FRONTEND_URLS`, `SANCTUM_STATEFUL_DOMAINS`, `SESSION_DOMAIN`, `SESSION_LIFETIME=129600`, `SESSION_EXPIRE_ON_CLOSE=false`, `OWNER_*` for the first seed, and the storage driver settings. Leave `ORIGINALS_ROOT` and `VARIANTS_ROOT` blank unless the disks live outside `storage/app/private`.
 
 For HTTPS on a shared parent domain:
 

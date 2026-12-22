@@ -21,12 +21,28 @@ $s3 = static function (string $prefix): array {
     ];
 };
 
+$diskRoot = static function (?string $configured, string $default): string {
+    return filled($configured) ? $configured : $default;
+};
+
 $privateLocal = static function (string $root): array {
     return [
         'driver' => 'local',
         'root' => $root,
         'serve' => false,
         'visibility' => 'private',
+        // Keep files private to the app, but readable by www-data when the
+        // queue worker writes them as root on the shared volume.
+        'permissions' => [
+            'file' => [
+                'public' => 0644,
+                'private' => 0644,
+            ],
+            'dir' => [
+                'public' => 0755,
+                'private' => 0755,
+            ],
+        ],
         'throw' => false,
         'report' => false,
     ];
@@ -57,19 +73,19 @@ return [
 
         'originals' => $originalsDriver === 's3'
             ? $s3('ORIGINALS')
-            : $privateLocal(env('ORIGINALS_ROOT', storage_path('app/private/originals'))),
+            : $privateLocal($diskRoot(env('ORIGINALS_ROOT'), storage_path('app/private/originals'))),
 
         'variants' => $variantsDriver === 's3'
             ? $s3('VARIANTS')
-            : $privateLocal(env('VARIANTS_ROOT', storage_path('app/private/variants'))),
+            : $privateLocal($diskRoot(env('VARIANTS_ROOT'), storage_path('app/private/variants'))),
 
         'exports' => $exportsDriver === 's3'
             ? $s3('EXPORTS')
-            : $privateLocal(env('EXPORTS_ROOT', storage_path('app/private/exports'))),
+            : $privateLocal($diskRoot(env('EXPORTS_ROOT'), storage_path('app/private/exports'))),
 
         'backup' => $backupDriver === 's3'
             ? $s3('BACKUP')
-            : $privateLocal(env('BACKUP_ROOT', storage_path('app/private/backup'))),
+            : $privateLocal($diskRoot(env('BACKUP_ROOT'), storage_path('app/private/backup'))),
 
         's3' => [
             'driver' => 's3',

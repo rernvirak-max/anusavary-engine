@@ -29,6 +29,8 @@
         <env name="MAIL_MAILER" value="array"/>
         <env name="QUEUE_CONNECTION" value="sync"/>
         <env name="SESSION_DRIVER" value="array"/>
+        <env name="SESSION_LIFETIME" value="129600"/>
+        <env name="SESSION_EXPIRE_ON_CLOSE" value="false"/>
         <env name="SANCTUM_STATEFUL_DOMAINS" value="localhost,localhost:9000,127.0.0.1"/>
         <env name="FRONTEND_URL" value="http://localhost:9000"/>
         <env name="FRONTEND_URLS" value="http://localhost:9000"/>
