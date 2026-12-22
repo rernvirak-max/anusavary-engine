@@ -1,0 +1,10 @@
+*
+!.gitignore
+!originals/
+!originals/.gitignore
+!variants/
+!variants/.gitignore
+!exports/
+!exports/.gitignore
+!backup/
+!backup/.gitignore
