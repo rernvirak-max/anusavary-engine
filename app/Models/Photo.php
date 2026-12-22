@@ -2,6 +2,8 @@
 
 namespace App\Models;
 
+use App\Enums\DatePrecision;
+use App\Enums\DateSource;
 use App\Enums\ProcessingStatus;
 use App\Enums\Visibility;
 use Database\Factories\PhotoFactory;
@@ -32,10 +34,13 @@ use Illuminate\Support\Str;
     'taken_start',
     'taken_end',
     'date_precision',
+    'date_approximate',
     'date_label',
     'date_source',
     'caption',
     'story',
+    'caption_edited_by',
+    'caption_edited_at',
     'place_id',
     'thumb_path',
     'web_path',
@@ -57,6 +62,10 @@ class Photo extends Model
         return [
             'visibility' => Visibility::class,
             'processing_status' => ProcessingStatus::class,
+            'date_precision' => DatePrecision::class,
+            'date_source' => DateSource::class,
+            'date_approximate' => 'boolean',
+            'caption_edited_at' => 'datetime',
             'size_bytes' => 'integer',
             'width' => 'integer',
             'height' => 'integer',
@@ -81,6 +90,11 @@ class Photo extends Model
     public function owner(): BelongsTo
     {
         return $this->belongsTo(User::class, 'owner_id');
+    }
+
+    public function captionEditor(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'caption_edited_by');
     }
 
     public function uploader(): BelongsTo
