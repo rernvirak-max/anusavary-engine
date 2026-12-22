@@ -114,24 +114,28 @@ php artisan queue:work --sleep=1 --tries=3
 php artisan schedule:work
 ```
 
-On Coolify, run the web container from the Dockerfile, then add two more resources from the same image:
+On Coolify, run three apps from the same image `ghcr.io/rernvirak-max/anusavary-engine:latest`:
 
+- API: default command (`apache2-foreground`)
 - Queue worker command: `php artisan queue:work --sleep=1 --tries=3 --max-time=3600`
 - Scheduler command: `php artisan schedule:work`
 
-Set the same environment variables on all three. Point `storage/app/private` at a persistent volume.
+The image entrypoint caches config and routes, then runs the command you pass. Set the same environment variables on all three. Point `storage/app/private` at a persistent volume.
 
 ## Coolify
 
-Build with the included `Dockerfile` (Apache + PHP 8.3 + Imagick + libheif) or Nixpacks. Prefer the Dockerfile so HEIC variants can be created.
+GitHub Actions builds the Dockerfile on push to `main` and publishes `ghcr.io/rernvirak-max/anusavary-engine:latest` (and the short commit SHA). Coolify apps should pull that image. The Dockerfile is Apache + PHP 8.3 + Imagick + libheif, with `curl` installed so the `/up` health check can run.
 
 Suggested Coolify settings:
 
-- Build pack: Dockerfile
+- Build pack: Docker Image
+- Docker Image: `ghcr.io/rernvirak-max/anusavary-engine:latest`
 - Port: 80
 - Persistent volume: `/var/www/html/storage/app/private`
 - Health check: `/up`
 - Release command: `php artisan migrate --force`
+
+If the GHCR package is private, add a Coolify registry credential for `ghcr.io`.
 
 Required environment variables include `APP_KEY`, `APP_URL`, `DB_*`, `FRONTEND_URLS`, `SANCTUM_STATEFUL_DOMAINS`, `SESSION_DOMAIN`, `OWNER_*` for the first seed, and the storage driver settings.
 
