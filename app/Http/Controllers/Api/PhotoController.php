@@ -8,6 +8,7 @@ use App\Http\Resources\PhotoResource;
 use App\Jobs\ProcessPhoto;
 use App\Models\Photo;
 use App\Services\PhotoMetadataUpdater;
+use App\Services\TrashService;
 use App\Support\PhotoVisibility;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -130,7 +131,7 @@ class PhotoController extends Controller
         return response()->json(['results' => $results]);
     }
 
-    public function destroy(Request $request, string $photo): JsonResponse
+    public function destroy(Request $request, string $photo, TrashService $trash): JsonResponse
     {
         Gate::authorize('delete-photos');
 
@@ -142,9 +143,9 @@ class PhotoController extends Controller
 
         Gate::authorize('delete', $record);
 
-        return response()->json([
-            'message' => 'Photo delete is scheduled for slice S6.',
-        ], 501);
+        $trash->moveToTrash($record, $request->user());
+
+        return response()->json(['message' => 'Photo moved to trash.']);
     }
 
     public function retry(Request $request, string $photo): PhotoResource
@@ -193,20 +194,7 @@ class PhotoController extends Controller
 
     private function visiblePhoto(Request $request, string $uuid): Photo
     {
-        $record = PhotoVisibility::queryFor($request->user())
-            ->where('uuid', $uuid)
-            ->first();
-
-        if ($record === null) {
-            $albumVisible = Photo::query()
-                ->where('uuid', $uuid)
-                ->whereHas('albums', fn ($albums) => $albums->visibleTo($request->user()))
-                ->first();
-
-            abort_unless($albumVisible !== null && $request->user()->can('view', $albumVisible), 404);
-
-            $record = $albumVisible;
-        }
+        $record = PhotoVisibility::findVisibleOrFail($request->user(), $uuid);
 
         Gate::authorize('view', $record);
 

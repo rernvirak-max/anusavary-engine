@@ -36,6 +36,12 @@ class PhotoResource extends JsonResource
             'id' => $this->uuid,
             'owner_id' => $this->owner_id,
             'visibility' => $this->visibility->value,
+            'shared_user_ids' => $this->relationLoaded('sharedWith')
+                ? $this->sharedWith->pluck('id')->values()
+                : $this->sharedWith()->pluck('users.id')->values(),
+            'hidden' => $this->hidden_at !== null,
+            'removed_by_admin' => (bool) $this->removed_by_admin,
+            'deleted_at' => $this->deleted_at,
             'original_name' => $this->original_name,
             'mime_type' => $this->mime_type,
             'size_bytes' => $this->size_bytes,

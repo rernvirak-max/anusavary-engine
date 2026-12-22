@@ -2,7 +2,7 @@
 
 Laravel API for Anusavary, a private self-hosted family photo archive. The Quasar front end lives in [rernvirak-max/anusavary](https://github.com/rernvirak-max/anusavary).
 
-This repository is the Laravel API for Anusavary. S1 added Sanctum sessions, roles, Gates, Policies, and private disks. S2 adds upload, untouched originals, variants, and per-owner duplicate detection. S3 adds EXIF dates, approximate dates, captions, and stories.
+This repository is the Laravel API for Anusavary. S1 added Sanctum sessions, roles, Gates, Policies, and private disks. S2 adds upload, untouched originals, variants, and per-owner duplicate detection. S3 adds EXIF dates, approximate dates, captions, and stories. S6 adds visibility, sharing, shared albums, invites, trash, and moderation.
 
 ## Why MySQL
 
@@ -168,7 +168,7 @@ php artisan anusavary:heic-support
 php artisan test
 ```
 
-Feature tests cover login, logout, me, disabled registration, role gates, upload, originals, variants, duplicates, dates, and captions.
+Feature tests cover login, logout, me, disabled registration, role gates, upload, originals, variants, duplicates, dates, captions, sharing, invites, trash, and the permission matrix.
 
 ## Upload and photos
 

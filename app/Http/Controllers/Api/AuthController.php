@@ -55,4 +55,12 @@ class AuthController extends Controller
     {
         return new UserResource($request->user());
     }
+
+    public function acceptPrivacy(Request $request): UserResource
+    {
+        $user = $request->user();
+        $user->forceFill(['privacy_notice_accepted_at' => now()])->save();
+
+        return new UserResource($user->fresh());
+    }
 }

@@ -22,12 +22,14 @@ return [
     | Access
     |--------------------------------------------------------------------------
     |
-    | Spec assumes Viewers may download originals. Set VIEWERS_CAN_DOWNLOAD=false
-    | to refuse Viewer downloads with 403.
+    | Viewers can view thumb/web. Original downloads are off unless
+    | VIEWERS_CAN_DOWNLOAD_ORIGINALS=true.
     |
     */
 
-    'viewers_can_download' => env('VIEWERS_CAN_DOWNLOAD', true),
+    'viewers_can_download_originals' => env('VIEWERS_CAN_DOWNLOAD_ORIGINALS', false),
+
+    'trash_retention_days' => (int) env('TRASH_RETENTION_DAYS', 30),
 
     'upload_max_kilobytes' => (int) env('UPLOAD_MAX_KILOBYTES', 51200),
 
